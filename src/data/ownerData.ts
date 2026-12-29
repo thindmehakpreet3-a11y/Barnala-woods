@@ -1,0 +1,302 @@
+import type {
+  CustomerProfile,
+  DailySalesPoint,
+  InventoryItem,
+  LostCustomerLead,
+  OrderRecord,
+} from '../types';
+
+export function buildInitialDailySales(): DailySalesPoint[] {
+  const today = new Date();
+  const points: DailySalesPoint[] = [];
+  // Realistic 30-day Indian luxury furniture showroom sales pattern
+  const revenues = [
+    142000, 96000, 178500, 64000, 212000, 189000, 265000,
+    118000, 89500, 154000, 204000, 129000, 241000, 298000,
+    162000, 108000, 184500, 146000, 224000, 195000, 276000,
+    134000, 169000, 218000, 149500, 258000, 232000, 289000,
+    194000, 246500,
+  ];
+  const orderCounts = [
+    2, 1, 3, 1, 3, 3, 4,
+    2, 1, 2, 3, 2, 4, 5,
+    2, 2, 3, 2, 4, 3, 4,
+    2, 3, 3, 2, 4, 4, 5,
+    3, 4,
+  ];
+  const recovered = [
+    0, 0, 34500, 0, 0, 29500, 68500,
+    0, 0, 19500, 0, 0, 48500, 34500,
+    0, 0, 26500, 0, 0, 58000, 0,
+    0, 16500, 34500, 0, 0, 62000, 29500,
+    0, 48500,
+  ];
+
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(today.getDate() - i);
+    const iso = d.toISOString().slice(0, 10);
+    const label = d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    const idx = 29 - i;
+    points.push({
+      dateKey: iso,
+      label,
+      revenue: revenues[idx],
+      orders: orderCounts[idx],
+      recovered: recovered[idx],
+    });
+  }
+  return points;
+}
+
+export const INITIAL_INVENTORY: InventoryItem[] = [
+  { productId: 'deccan-sofa', sku: 'KT-LV-001', stockQty: 2, reorderPoint: 4, reorderQty: 6, incomingQty: 0, supplierName: 'Sahyadri Timberworks', supplierPhone: '919845112201', unitCostInr: 46500, avgDailySales: 0.45, lastRestocked: '12 Dec 2026' },
+  { productId: 'malabar-chair', sku: 'KT-LV-002', stockQty: 3, reorderPoint: 6, reorderQty: 10, incomingQty: 0, supplierName: 'Cochin Bentwood Co.', supplierPhone: '919845112202', unitCostInr: 17500, avgDailySales: 0.65, lastRestocked: '18 Dec 2026' },
+  { productId: 'sahyadri-table', sku: 'KT-DN-003', stockQty: 5, reorderPoint: 3, reorderQty: 4, incomingQty: 0, supplierName: 'Sahyadri Timberworks', supplierPhone: '919845112201', unitCostInr: 39000, avgDailySales: 0.28, lastRestocked: '20 Dec 2026' },
+  { productId: 'aravalli-credenza', sku: 'KT-ST-004', stockQty: 1, reorderPoint: 3, reorderQty: 5, incomingQty: 0, supplierName: 'Jodhpur Craft Guild', supplierPhone: '919845112203', unitCostInr: 34500, avgDailySales: 0.26, lastRestocked: '04 Dec 2026' },
+  { productId: 'vindhya-bed', sku: 'KT-BR-005', stockQty: 4, reorderPoint: 3, reorderQty: 4, incomingQty: 0, supplierName: 'Mysore Joinery House', supplierPhone: '919845112204', unitCostInr: 51000, avgDailySales: 0.22, lastRestocked: '19 Dec 2026' },
+  { productId: 'kaveri-coffee-table', sku: 'KT-LV-006', stockQty: 8, reorderPoint: 5, reorderQty: 8, incomingQty: 0, supplierName: 'Makrana Stone Studio', supplierPhone: '919845112205', unitCostInr: 14800, avgDailySales: 0.42, lastRestocked: '22 Dec 2026' },
+  { productId: 'konkan-armchair', sku: 'KT-DN-007', stockQty: 6, reorderPoint: 12, reorderQty: 20, incomingQty: 0, supplierName: 'Cochin Bentwood Co.', supplierPhone: '919845112202', unitCostInr: 6800, avgDailySales: 1.15, lastRestocked: '14 Dec 2026' },
+  { productId: 'nalanda-bookshelf', sku: 'KT-ST-008', stockQty: 7, reorderPoint: 3, reorderQty: 5, incomingQty: 0, supplierName: 'Deccan Metal Forge', supplierPhone: '919845112206', unitCostInr: 25500, avgDailySales: 0.2, lastRestocked: '21 Dec 2026' },
+  { productId: 'jaipur-tv-console', sku: 'KT-LV-009', stockQty: 2, reorderPoint: 4, reorderQty: 6, incomingQty: 0, supplierName: 'Jodhpur Craft Guild', supplierPhone: '919845112203', unitCostInr: 24500, avgDailySales: 0.34, lastRestocked: '11 Dec 2026' },
+  { productId: 'udaipur-nightstand', sku: 'KT-BR-010', stockQty: 9, reorderPoint: 6, reorderQty: 10, incomingQty: 0, supplierName: 'Mysore Joinery House', supplierPhone: '919845112204', unitCostInr: 9200, avgDailySales: 0.5, lastRestocked: '24 Dec 2026' },
+  { productId: 'nilgiri-desk', sku: 'KT-OF-011', stockQty: 4, reorderPoint: 4, reorderQty: 6, incomingQty: 0, supplierName: 'Sahyadri Timberworks', supplierPhone: '919845112201', unitCostInr: 29500, avgDailySales: 0.3, lastRestocked: '17 Dec 2026' },
+  { productId: 'godavari-bench', sku: 'KT-LV-012', stockQty: 10, reorderPoint: 4, reorderQty: 6, incomingQty: 0, supplierName: 'Cochin Bentwood Co.', supplierPhone: '919845112202', unitCostInr: 13200, avgDailySales: 0.32, lastRestocked: '23 Dec 2026' },
+  { productId: 'hampi-bar-cabinet', sku: 'KT-DN-013', stockQty: 2, reorderPoint: 2, reorderQty: 3, incomingQty: 0, supplierName: 'Jodhpur Craft Guild', supplierPhone: '919845112203', unitCostInr: 41000, avgDailySales: 0.16, lastRestocked: '15 Dec 2026' },
+  { productId: 'mysore-ottoman', sku: 'KT-LV-014', stockQty: 12, reorderPoint: 6, reorderQty: 10, incomingQty: 0, supplierName: 'Cochin Bentwood Co.', supplierPhone: '919845112202', unitCostInr: 9400, avgDailySales: 0.52, lastRestocked: '25 Dec 2026' },
+  { productId: 'coromandel-dresser', sku: 'KT-BR-015', stockQty: 3, reorderPoint: 3, reorderQty: 4, incomingQty: 0, supplierName: 'Mysore Joinery House', supplierPhone: '919845112204', unitCostInr: 31500, avgDailySales: 0.18, lastRestocked: '16 Dec 2026' },
+  { productId: 'lutyens-side-table', sku: 'KT-LV-016', stockQty: 14, reorderPoint: 8, reorderQty: 12, incomingQty: 0, supplierName: 'Makrana Stone Studio', supplierPhone: '919845112205', unitCostInr: 7900, avgDailySales: 0.68, lastRestocked: '26 Dec 2026' },
+];
+
+export const INITIAL_LOST_LEADS: LostCustomerLead[] = [
+  {
+    id: 'lead-1',
+    customerName: 'Ananya Deshmukh',
+    phone: '919820445511',
+    city: 'Pune',
+    productId: 'deccan-sofa',
+    productName: 'Deccan Modular Sofa',
+    estimatedValue: 95000,
+    daysIdle: 2,
+    dropStage: 'Abandoned Bag',
+    status: 'needs-followup',
+    lastNote: 'Configured Walnut + Forest Velvet in 3D Studio, paused at checkout.',
+  },
+  {
+    id: 'lead-2',
+    customerName: 'Vikramjit Gill',
+    phone: '919814223344',
+    city: 'Chandigarh',
+    productId: 'sahyadri-table',
+    productName: 'Sahyadri Dining Table',
+    estimatedValue: 132000,
+    daysIdle: 4,
+    dropStage: 'WhatsApp Quote Unconfirmed',
+    status: 'needs-followup',
+    lastNote: 'Requested dining table + 4 Konkan chairs bundle quote.',
+  },
+  {
+    id: 'lead-3',
+    customerName: 'Meera Krishnan',
+    phone: '919840112288',
+    city: 'Chennai',
+    productId: 'vindhya-bed',
+    productName: 'Vindhya Platform Bed',
+    estimatedValue: 114500,
+    daysIdle: 5,
+    dropStage: 'Showroom Visit Pending',
+    status: 'contacted',
+    lastNote: 'Sent fabric swatch photo on WhatsApp; awaiting weekend slot.',
+  },
+  {
+    id: 'lead-4',
+    customerName: 'Siddharth Rao',
+    phone: '919880778899',
+    city: 'Bengaluru',
+    productId: 'aravalli-credenza',
+    productName: 'Aravalli Fluted Credenza',
+    estimatedValue: 68500,
+    daysIdle: 1,
+    dropStage: 'Abandoned Bag',
+    status: 'needs-followup',
+    lastNote: 'Added Carrara Marble top credenza after room planner session.',
+  },
+  {
+    id: 'lead-5',
+    customerName: 'Priya Malhotra',
+    phone: '919811998877',
+    city: 'New Delhi',
+    productId: 'nilgiri-desk',
+    productName: 'Nilgiri Executive Desk',
+    estimatedValue: 58000,
+    daysIdle: 6,
+    dropStage: 'WhatsApp Quote Unconfirmed',
+    status: 'recovered',
+    lastNote: 'Converted with COMEBACK10 offer and confirmed UPI advance.',
+  },
+];
+
+export const INITIAL_CUSTOMERS: CustomerProfile[] = [
+  {
+    id: 'cust-1',
+    name: 'Kabir & Nisha Mehta',
+    phone: '919820123456',
+    city: 'Mumbai',
+    ordersCount: 4,
+    lifetimeSpend: 328500,
+    loyaltyPoints: 3285,
+    tier: 'Atelier',
+    lastPurchaseDate: '04 Dec 2026',
+    nextCareDue: '04 Mar 2027',
+    favoriteCategory: 'Living',
+    reminderSent: false,
+  },
+  {
+    id: 'cust-2',
+    name: 'Harpreet Singh Sandhu',
+    phone: '919815667788',
+    city: 'Ludhiana',
+    ordersCount: 3,
+    lifetimeSpend: 214000,
+    loyaltyPoints: 2140,
+    tier: 'Gold',
+    lastPurchaseDate: '19 Nov 2026',
+    nextCareDue: '19 Jan 2027',
+    favoriteCategory: 'Dining',
+    reminderSent: false,
+  },
+  {
+    id: 'cust-3',
+    name: 'Divya Nair',
+    phone: '919847334455',
+    city: 'Kochi',
+    ordersCount: 2,
+    lifetimeSpend: 130500,
+    loyaltyPoints: 1305,
+    tier: 'Silver',
+    lastPurchaseDate: '12 Oct 2026',
+    nextCareDue: '12 Jan 2027',
+    favoriteCategory: 'Bedroom',
+    reminderSent: true,
+  },
+  {
+    id: 'cust-4',
+    name: 'Arjun Chatterjee',
+    phone: '919830556677',
+    city: 'Kolkata',
+    ordersCount: 2,
+    lifetimeSpend: 109000,
+    loyaltyPoints: 1090,
+    tier: 'Silver',
+    lastPurchaseDate: '27 Nov 2026',
+    nextCareDue: '27 Feb 2027',
+    favoriteCategory: 'Office',
+    reminderSent: false,
+  },
+  {
+    id: 'cust-5',
+    name: 'Riya Bansal',
+    phone: '919899443322',
+    city: 'Gurugram',
+    ordersCount: 1,
+    lifetimeSpend: 68500,
+    loyaltyPoints: 685,
+    tier: 'Bronze',
+    lastPurchaseDate: '16 Dec 2026',
+    nextCareDue: '16 Mar 2027',
+    favoriteCategory: 'Storage',
+    reminderSent: false,
+  },
+];
+
+export const SEED_ORDERS: OrderRecord[] = [
+  {
+    orderId: 'KT-1084',
+    placedAt: '27 Dec 2026',
+    isoDate: new Date().toISOString().slice(0, 10),
+    customerName: 'Aarav Sharma',
+    phone: '9880112233',
+    address: 'Indiranagar 12th Main, Bengaluru',
+    pincode: '560038',
+    paymentMethod: 'GPAY',
+    paymentStatus: 'paid',
+    upiRefNumber: '436219847510',
+    advanceMode: 'full',
+    paidAmount: 146320,
+    balanceDue: 0,
+    subtotal: 124000,
+    discount: 0,
+    gst: 22320,
+    total: 146320,
+    items: [
+      {
+        key: 'deccan-sofa::walnut::ivory-boucle::brushed-brass::carrara-marble',
+        productId: 'deccan-sofa',
+        name: 'Deccan Modular Sofa',
+        image: '/src/assets/images/card_deccan_sofa_1798467554459.jpg',
+        unitPriceInr: 89500,
+        quantity: 1,
+        config: { wood: 'walnut', fabric: 'ivory-boucle', metal: 'brushed-brass', stone: 'carrara-marble' },
+        configSummary: 'American Walnut · Ivory Bouclé · Brushed Brass',
+        dimensionsText: '232 × 92 × 76 cm',
+      },
+      {
+        key: 'malabar-chair::teak::cognac-leather::brushed-brass::carrara-marble',
+        productId: 'malabar-chair',
+        name: 'Malabar Lounge Chair',
+        image: '/src/assets/images/card_malabar_chair_1798467556677.jpg',
+        unitPriceInr: 34500,
+        quantity: 1,
+        config: { wood: 'teak', fabric: 'cognac-leather', metal: 'brushed-brass', stone: 'carrara-marble' },
+        configSummary: 'Burma Teak · Cognac Leather · Brushed Brass',
+        dimensionsText: '74 × 82 × 79 cm',
+      },
+    ],
+  },
+  {
+    orderId: 'KT-1081',
+    placedAt: '25 Dec 2026',
+    isoDate: (() => {
+      const d = new Date();
+      d.setDate(d.getDate() - 2);
+      return d.toISOString().slice(0, 10);
+    })(),
+    customerName: 'Neha Verma',
+    phone: '9820998811',
+    address: 'Bandra West, Pali Hill, Mumbai',
+    pincode: '400050',
+    paymentMethod: 'PHONEPE',
+    paymentStatus: 'awaiting-verification',
+    upiRefNumber: '436108294631',
+    advanceMode: 'token',
+    paidAmount: 28037,
+    balanceDue: 112147,
+    subtotal: 132000,
+    discount: 13200,
+    gst: 21384,
+    total: 140184,
+    items: [
+      {
+        key: 'sahyadri-table::smoked-oak::ivory-boucle::brushed-brass::warm-travertine',
+        productId: 'sahyadri-table',
+        name: 'Sahyadri Dining Table',
+        image: '/src/assets/images/card_sahyadri_table_1798467556236.jpg',
+        unitPriceInr: 74000,
+        quantity: 1,
+        config: { wood: 'smoked-oak', fabric: 'ivory-boucle', metal: 'brushed-brass', stone: 'warm-travertine' },
+        configSummary: 'Smoked Oak · Brushed Brass',
+        dimensionsText: '220 × 98 × 75 cm',
+      },
+      {
+        key: 'konkan-armchair::smoked-oak::oat-linen::brushed-brass::carrara-marble',
+        productId: 'konkan-armchair',
+        name: 'Konkan Dining Chair',
+        unitPriceInr: 14500,
+        quantity: 4,
+        config: { wood: 'smoked-oak', fabric: 'oat-linen', metal: 'brushed-brass', stone: 'carrara-marble' },
+        configSummary: 'Smoked Oak · Belgian Oat Linen · Brushed Brass',
+        dimensionsText: '54 × 52 × 79 cm',
+      },
+    ],
+  },
+];

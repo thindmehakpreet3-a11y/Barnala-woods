@@ -1,0 +1,6 @@
+{
+  "name": "Kala & Timber",
+  "description": "Interactive 3D luxury furniture storefront, material configurator, and room planner for modern furniture showrooms.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

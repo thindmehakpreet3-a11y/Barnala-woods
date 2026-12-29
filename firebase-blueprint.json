@@ -1,0 +1,206 @@
+{
+  "entities": {
+    "ShopSettings": {
+      "title": "ShopSettings",
+      "description": "Public storefront brand identity, GSTIN, WhatsApp number, and UPI ID.",
+      "type": "object",
+      "properties": {
+        "shopName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "tagline": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "city": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "address": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 30 },
+        "whatsappNumber": { "type": "string", "minLength": 10, "maxLength": 16, "pattern": "^[0-9]{10,16}$" },
+        "gstin": { "type": "string", "minLength": 5, "maxLength": 20 },
+        "upiId": { "type": "string", "maxLength": 100 },
+        "accentTheme": { "type": "string", "enum": ["forest", "umber", "navy", "charcoal"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["shopName", "tagline", "city", "address", "phone", "whatsappNumber", "gstin", "accentTheme", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized showroom owner/admin registry document.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 160 },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "OrderRecord": {
+      "title": "OrderRecord",
+      "description": "Customer furniture order with GST billing and UPI payment verification metadata.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "placedAt": { "type": "string", "maxLength": 40 },
+        "isoDate": { "type": "string", "maxLength": 20 },
+        "customerUid": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 10, "maxLength": 16 },
+        "address": { "type": "string", "minLength": 4, "maxLength": 320 },
+        "pincode": { "type": "string", "minLength": 6, "maxLength": 6, "pattern": "^[1-9][0-9]{5}$" },
+        "paymentMethod": { "type": "string", "enum": ["GPAY", "PHONEPE", "PAYTM", "UPI", "CARD", "COD", "SHOWROOM"] },
+        "paymentStatus": { "type": "string", "enum": ["paid", "awaiting-verification", "pending"] },
+        "upiRefNumber": { "type": "string", "maxLength": 32 },
+        "advanceMode": { "type": "string", "enum": ["full", "token"] },
+        "paidAmount": { "type": "number" },
+        "balanceDue": { "type": "number" },
+        "subtotal": { "type": "number" },
+        "discount": { "type": "number" },
+        "gst": { "type": "number" },
+        "total": { "type": "number" },
+        "items": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "placedAt", "customerName", "phone", "address", "pincode", "paymentMethod", "paymentStatus", "subtotal", "discount", "gst", "total", "items", "createdAt"]
+    },
+    "InventoryItem": {
+      "title": "InventoryItem",
+      "description": "Private owner inventory stock count, reorder thresholds, and supplier details.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "maxLength": 64 },
+        "sku": { "type": "string", "maxLength": 32 },
+        "stockQty": { "type": "number" },
+        "reorderPoint": { "type": "number" },
+        "reorderQty": { "type": "number" },
+        "incomingQty": { "type": "number" },
+        "supplierName": { "type": "string", "maxLength": 120 },
+        "supplierPhone": { "type": "string", "maxLength": 20 },
+        "unitCostInr": { "type": "number" },
+        "avgDailySales": { "type": "number" },
+        "lastRestocked": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "sku", "stockQty", "reorderPoint", "reorderQty", "incomingQty", "supplierName", "supplierPhone", "unitCostInr", "avgDailySales", "lastRestocked", "updatedAt"]
+    },
+    "LostCustomerLead": {
+      "title": "LostCustomerLead",
+      "description": "Lost customer recovery lead for owner WhatsApp outreach.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "customerName": { "type": "string", "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 20 },
+        "city": { "type": "string", "maxLength": 80 },
+        "productId": { "type": "string", "maxLength": 64 },
+        "productName": { "type": "string", "maxLength": 120 },
+        "estimatedValue": { "type": "number" },
+        "daysIdle": { "type": "number" },
+        "dropStage": { "type": "string", "enum": ["Abandoned Bag", "WhatsApp Quote Unconfirmed", "Showroom Visit Pending"] },
+        "status": { "type": "string", "enum": ["needs-followup", "contacted", "recovered"] },
+        "lastNote": { "type": "string", "maxLength": 400 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "customerName", "phone", "city", "productId", "productName", "estimatedValue", "daysIdle", "dropStage", "status", "lastNote", "updatedAt"]
+    },
+    "CustomerProfile": {
+      "title": "CustomerProfile",
+      "description": "Repeat-buyer retention CRM profile.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "name": { "type": "string", "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 20 },
+        "city": { "type": "string", "maxLength": 80 },
+        "ordersCount": { "type": "number" },
+        "lifetimeSpend": { "type": "number" },
+        "loyaltyPoints": { "type": "number" },
+        "tier": { "type": "string", "enum": ["Bronze", "Silver", "Gold", "Atelier"] },
+        "lastPurchaseDate": { "type": "string", "maxLength": 40 },
+        "nextCareDue": { "type": "string", "maxLength": 40 },
+        "favoriteCategory": { "type": "string", "enum": ["Living", "Dining", "Bedroom", "Storage", "Office"] },
+        "reminderSent": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "phone", "city", "ordersCount", "lifetimeSpend", "loyaltyPoints", "tier", "lastPurchaseDate", "nextCareDue", "favoriteCategory", "reminderSent", "updatedAt"]
+    },
+    "ShowroomAppointment": {
+      "title": "ShowroomAppointment",
+      "description": "Customer showroom visit booking request.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 20 },
+        "date": { "type": "string", "maxLength": 30 },
+        "slot": { "type": "string", "maxLength": 40 },
+        "interest": { "type": "string", "maxLength": 120 },
+        "notes": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "phone", "date", "slot", "interest", "notes", "createdAt"]
+    },
+    "PurchaseOrderLog": {
+      "title": "PurchaseOrderLog",
+      "description": "Approved supplier purchase order record.",
+      "type": "object",
+      "properties": {
+        "poNumber": { "type": "string", "maxLength": 32 },
+        "productId": { "type": "string", "maxLength": 64 },
+        "productName": { "type": "string", "maxLength": 120 },
+        "qty": { "type": "number" },
+        "costTotal": { "type": "number" },
+        "supplierName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["poNumber", "productId", "productName", "qty", "costTotal", "supplierName", "createdAt"]
+    },
+    "DailySalesPoint": {
+      "title": "DailySalesPoint",
+      "description": "Daily showroom revenue aggregate for BI graphs.",
+      "type": "object",
+      "properties": {
+        "dateKey": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "label": { "type": "string", "maxLength": 24 },
+        "revenue": { "type": "number" },
+        "orders": { "type": "number" },
+        "recovered": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dateKey", "label", "revenue", "orders", "recovered", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/ShopSettings" },
+      "description": "Public storefront brand configuration (settingId = 'shop')."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Registry of additional authorized showroom admin UIDs."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/OrderRecord" },
+      "description": "Customer orders with strict PII isolation and admin-only payment verification."
+    },
+    "/inventory/{productId}": {
+      "schema": { "$ref": "#/entities/InventoryItem" },
+      "description": "Owner-only inventory counts, costs, and supplier contacts."
+    },
+    "/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/LostCustomerLead" },
+      "description": "Owner-only lost customer recovery leads."
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/CustomerProfile" },
+      "description": "Owner-only repeat-buyer retention CRM."
+    },
+    "/appointments/{appointmentId}": {
+      "schema": { "$ref": "#/entities/ShowroomAppointment" },
+      "description": "Visitor showroom visit bookings (public create, owner-only read)."
+    },
+    "/purchaseOrders/{poId}": {
+      "schema": { "$ref": "#/entities/PurchaseOrderLog" },
+      "description": "Owner-only approved supplier purchase orders."
+    },
+    "/dailySales/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailySalesPoint" },
+      "description": "Owner-only daily revenue points for BI charts."
+    }
+  }
+}

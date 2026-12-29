@@ -1,0 +1,283 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'thindmehakpreet3@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidShopSettings(data) {
+      return data.keys().hasAll(['shopName', 'tagline', 'city', 'address', 'phone', 'whatsappNumber', 'gstin', 'accentTheme', 'updatedAt'])
+        && data.keys().hasOnly(['shopName', 'tagline', 'city', 'address', 'phone', 'whatsappNumber', 'gstin', 'upiId', 'accentTheme', 'updatedAt'])
+        && data.shopName is string && data.shopName.size() >= 1 && data.shopName.size() <= 100
+        && data.tagline is string && data.tagline.size() >= 1 && data.tagline.size() <= 240
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 80
+        && data.address is string && data.address.size() >= 1 && data.address.size() <= 240
+        && data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 30
+        && data.whatsappNumber is string && data.whatsappNumber.size() >= 10 && data.whatsappNumber.size() <= 16 && data.whatsappNumber.matches('^[0-9]{10,16}$')
+        && data.gstin is string && data.gstin.size() >= 5 && data.gstin.size() <= 20
+        && (!('upiId' in data) || (data.upiId is string && data.upiId.size() <= 100))
+        && data.accentTheme in ['forest', 'umber', 'navy', 'charcoal']
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'createdAt'])
+        && data.keys().hasOnly(['email', 'displayName', 'createdAt'])
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 100))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll(['orderId', 'placedAt', 'customerName', 'phone', 'address', 'pincode', 'paymentMethod', 'paymentStatus', 'subtotal', 'discount', 'gst', 'total', 'items', 'createdAt'])
+        && data.keys().hasOnly(['orderId', 'placedAt', 'isoDate', 'customerUid', 'customerName', 'phone', 'address', 'pincode', 'paymentMethod', 'paymentStatus', 'upiRefNumber', 'advanceMode', 'paidAmount', 'balanceDue', 'subtotal', 'discount', 'gst', 'total', 'items', 'createdAt', 'updatedAt'])
+        && data.orderId is string && data.orderId.size() >= 3 && data.orderId.size() <= 32 && data.orderId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.placedAt is string && data.placedAt.size() >= 1 && data.placedAt.size() <= 40
+        && (!('isoDate' in data) || (data.isoDate is string && data.isoDate.size() <= 20))
+        && (!('customerUid' in data) || (data.customerUid is string && data.customerUid.size() <= 128))
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100
+        && data.phone is string && data.phone.size() >= 10 && data.phone.size() <= 16
+        && data.address is string && data.address.size() >= 4 && data.address.size() <= 320
+        && data.pincode is string && data.pincode.size() == 6 && data.pincode.matches('^[1-9][0-9]{5}$')
+        && data.paymentMethod in ['GPAY', 'PHONEPE', 'PAYTM', 'UPI', 'CARD', 'COD', 'SHOWROOM']
+        && data.paymentStatus in ['paid', 'awaiting-verification', 'pending']
+        && (!('upiRefNumber' in data) || (data.upiRefNumber is string && data.upiRefNumber.size() <= 32))
+        && (!('advanceMode' in data) || (data.advanceMode in ['full', 'token']))
+        && (!('paidAmount' in data) || (data.paidAmount is number && data.paidAmount >= 0))
+        && (!('balanceDue' in data) || (data.balanceDue is number && data.balanceDue >= 0))
+        && data.subtotal is number && data.subtotal >= 0
+        && data.discount is number && data.discount >= 0
+        && data.gst is number && data.gst >= 0
+        && data.total is number && data.total > 0
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 20
+        && data.items[0] is map
+        && data.createdAt is timestamp
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidInventory(data) {
+      return data.keys().hasAll(['productId', 'sku', 'stockQty', 'reorderPoint', 'reorderQty', 'incomingQty', 'supplierName', 'supplierPhone', 'unitCostInr', 'avgDailySales', 'lastRestocked', 'updatedAt'])
+        && data.keys().hasOnly(['productId', 'sku', 'stockQty', 'reorderPoint', 'reorderQty', 'incomingQty', 'supplierName', 'supplierPhone', 'unitCostInr', 'avgDailySales', 'lastRestocked', 'updatedAt'])
+        && data.productId is string && data.productId.size() >= 1 && data.productId.size() <= 64
+        && data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 32
+        && data.stockQty is number && data.stockQty >= 0
+        && data.reorderPoint is number && data.reorderPoint >= 0
+        && data.reorderQty is number && data.reorderQty >= 0
+        && data.incomingQty is number && data.incomingQty >= 0
+        && data.supplierName is string && data.supplierName.size() >= 1 && data.supplierName.size() <= 120
+        && data.supplierPhone is string && data.supplierPhone.size() >= 6 && data.supplierPhone.size() <= 20
+        && data.unitCostInr is number && data.unitCostInr >= 0
+        && data.avgDailySales is number && data.avgDailySales >= 0
+        && data.lastRestocked is string && data.lastRestocked.size() <= 40
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLead(data) {
+      return data.keys().hasAll(['id', 'customerName', 'phone', 'city', 'productId', 'productName', 'estimatedValue', 'daysIdle', 'dropStage', 'status', 'lastNote', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'customerName', 'phone', 'city', 'productId', 'productName', 'estimatedValue', 'daysIdle', 'dropStage', 'status', 'lastNote', 'updatedAt'])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 64
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100
+        && data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 20
+        && data.city is string && data.city.size() <= 80
+        && data.productId is string && data.productId.size() <= 64
+        && data.productName is string && data.productName.size() <= 120
+        && data.estimatedValue is number && data.estimatedValue >= 0
+        && data.daysIdle is number && data.daysIdle >= 0
+        && data.dropStage in ['Abandoned Bag', 'WhatsApp Quote Unconfirmed', 'Showroom Visit Pending']
+        && data.status in ['needs-followup', 'contacted', 'recovered']
+        && data.lastNote is string && data.lastNote.size() <= 400
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomer(data) {
+      return data.keys().hasAll(['id', 'name', 'phone', 'city', 'ordersCount', 'lifetimeSpend', 'loyaltyPoints', 'tier', 'lastPurchaseDate', 'nextCareDue', 'favoriteCategory', 'reminderSent', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'phone', 'city', 'ordersCount', 'lifetimeSpend', 'loyaltyPoints', 'tier', 'lastPurchaseDate', 'nextCareDue', 'favoriteCategory', 'reminderSent', 'updatedAt'])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 64
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 20
+        && data.city is string && data.city.size() <= 80
+        && data.ordersCount is number && data.ordersCount >= 0
+        && data.lifetimeSpend is number && data.lifetimeSpend >= 0
+        && data.loyaltyPoints is number && data.loyaltyPoints >= 0
+        && data.tier in ['Bronze', 'Silver', 'Gold', 'Atelier']
+        && data.lastPurchaseDate is string && data.lastPurchaseDate.size() <= 40
+        && data.nextCareDue is string && data.nextCareDue.size() <= 40
+        && data.favoriteCategory in ['Living', 'Dining', 'Bedroom', 'Storage', 'Office']
+        && data.reminderSent is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAppointment(data) {
+      return data.keys().hasAll(['id', 'name', 'phone', 'date', 'slot', 'interest', 'notes', 'createdAt'])
+        && data.keys().hasOnly(['id', 'name', 'phone', 'date', 'slot', 'interest', 'notes', 'createdAt'])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 64 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 20
+        && data.date is string && data.date.size() <= 30
+        && data.slot is string && data.slot.size() <= 40
+        && data.interest is string && data.interest.size() <= 120
+        && data.notes is string && data.notes.size() <= 400
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPurchaseOrder(data) {
+      return data.keys().hasAll(['poNumber', 'productId', 'productName', 'qty', 'costTotal', 'supplierName', 'createdAt'])
+        && data.keys().hasOnly(['poNumber', 'productId', 'productName', 'qty', 'costTotal', 'supplierName', 'createdAt'])
+        && data.poNumber is string && data.poNumber.size() >= 1 && data.poNumber.size() <= 32
+        && data.productId is string && data.productId.size() <= 64
+        && data.productName is string && data.productName.size() <= 120
+        && data.qty is number && data.qty > 0
+        && data.costTotal is number && data.costTotal >= 0
+        && data.supplierName is string && data.supplierName.size() <= 120
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDailySales(data) {
+      return data.keys().hasAll(['dateKey', 'label', 'revenue', 'orders', 'recovered', 'updatedAt'])
+        && data.keys().hasOnly(['dateKey', 'label', 'revenue', 'orders', 'recovered', 'updatedAt'])
+        && data.dateKey is string && data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.label is string && data.label.size() <= 24
+        && data.revenue is number && data.revenue >= 0
+        && data.orders is number && data.orders >= 0
+        && data.recovered is number && data.recovered >= 0
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Public Storefront Settings (Owner writes)
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow create: if isAdmin() && isValidId(settingId) && isValidShopSettings(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(settingId) && isValidShopSettings(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['shopName', 'tagline', 'city', 'address', 'phone', 'whatsappNumber', 'gstin', 'upiId', 'accentTheme', 'updatedAt'])
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // 2. Admin Registry (Owner-only)
+    match /admins/{uid} {
+      allow get: if isAdmin() && isValidId(uid);
+      allow create: if isAdmin() && isValidId(uid) && isValidAdminUser(incoming()) && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    // 3. Orders (Guest/customer create without PII read; Admin or matching signed-in buyer read/list)
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (isAdmin() || (isSignedIn() && existing().customerUid == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.customerUid == request.auth.uid);
+      allow create: if isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().orderId == orderId
+        && incoming().createdAt == request.time
+        && incoming().paymentStatus in ['awaiting-verification', 'pending']
+        && (!('customerUid' in incoming()) || (isSignedIn() && incoming().customerUid == request.auth.uid));
+      allow update: if isAdmin()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().orderId == existing().orderId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['paymentStatus', 'upiRefNumber', 'paidAmount', 'balanceDue', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    // 4. Inventory (Owner-only)
+    match /inventory/{productId} {
+      allow get: if isAdmin() && isValidId(productId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(productId) && isValidInventory(incoming()) && incoming().productId == productId && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(productId) && isValidInventory(incoming())
+        && incoming().productId == existing().productId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['stockQty', 'reorderPoint', 'reorderQty', 'incomingQty', 'supplierName', 'supplierPhone', 'unitCostInr', 'avgDailySales', 'lastRestocked', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    // 5. Lost Customer Recovery Leads (Owner-only)
+    match /leads/{leadId} {
+      allow get: if isAdmin() && isValidId(leadId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(leadId) && isValidLead(incoming()) && incoming().id == leadId && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(leadId) && isValidLead(incoming())
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'lastNote', 'daysIdle', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(leadId);
+    }
+
+    // 6. Customer Retention CRM (Owner-only)
+    match /customers/{customerId} {
+      allow get: if isAdmin() && isValidId(customerId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(customerId) && isValidCustomer(incoming()) && incoming().id == customerId && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(customerId) && isValidCustomer(incoming())
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['ordersCount', 'lifetimeSpend', 'loyaltyPoints', 'tier', 'lastPurchaseDate', 'nextCareDue', 'reminderSent', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(customerId);
+    }
+
+    // 7. Showroom Visit Appointments (Public create, Owner-only read/list)
+    match /appointments/{appointmentId} {
+      allow get: if isAdmin() && isValidId(appointmentId);
+      allow list: if isAdmin();
+      allow create: if isValidId(appointmentId) && isValidAppointment(incoming()) && incoming().id == appointmentId && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(appointmentId);
+    }
+
+    // 8. Supplier Purchase Orders (Owner-only)
+    match /purchaseOrders/{poId} {
+      allow get: if isAdmin() && isValidId(poId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(poId) && isValidPurchaseOrder(incoming()) && incoming().poNumber == poId && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(poId);
+    }
+
+    // 9. Daily Sales BI Points (Owner-only)
+    match /dailySales/{dateKey} {
+      allow get: if isAdmin() && isValidId(dateKey);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(dateKey) && isValidDailySales(incoming()) && incoming().dateKey == dateKey && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(dateKey) && isValidDailySales(incoming())
+        && incoming().dateKey == existing().dateKey
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['label', 'revenue', 'orders', 'recovered', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(dateKey);
+    }
+  }
+}
